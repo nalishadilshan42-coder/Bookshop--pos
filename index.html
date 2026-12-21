@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bookshop POS Pro - Sri Lanka</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --accent: #0f766e;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header small { display: block; font-size: 11px; opacity: 0.85; }
+    .container { padding: 12px; max-width: 680px; margin: 0 auto; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 14px;
+      margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { background: var(--primary-light); }
+    .btn-accent { background: var(--accent); }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 16px;
+      padding: 6px 10px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .chip-item {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 8px 10px; font-size: 12px; cursor: pointer; width: calc(50% - 4px);
+    }
+    .chip-item strong { display: block; color: var(--text); font-size: 13px; }
+    .chip-item span { color: var(--primary); font-weight: 700; }
+    .grid-2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; margin-top: 4px; margin-bottom: 10px;
+    }
+    label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+      background: #f8fafc; font-weight: bold; cursor: pointer;
+    }
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      display: flex; border-top: 1px solid var(--border); z-index: 30;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.05);
+    }
+    nav button {
+      flex: 1; padding: 10px 4px; background: none; border: none;
+      font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    nav button.active { color: var(--primary); border-top: 2px solid var(--primary); background: #eff6ff; }
+    .hidden { display: none !important; }
+    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+    .receipt {
+      font-family: 'Courier New', monospace; font-size: 12px;
+      background: #fff; padding: 14px; border: 1px dashed #64748b; line-height: 1.4;
+    }
+    .receipt-center { text-align: center; }
+    .receipt hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
+    .badge {
+      background: #dbeafe; color: #1e3a8a; padding: 3px 9px;
+      border-radius: 12px; font-size: 11px; font-weight: 700;
+    }
+    .badge-warn { background: #fef3c7; color: #b45309; }
+    .badge-danger { background: #fee2e2; color: #b91c1c; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .stat-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .stat-box small { color: var(--muted); font-size: 11px; display: block; }
+    .stat-box strong { font-size: 17px; color: var(--primary); }
+    @media print {
+      body * { visibility: hidden; }
+      #receipt-area, #receipt-area * { visibility: visible; }
+      #receipt-area { position: absolute; left: 0; top: 0; width: 58mm; border: none; padding: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 id="header-shop-name">My Bookshop POS</h1>
+      <small>Advanced Bookshop & Stationery Manager</small>
+    </div>
+    <span class="badge" id="cart-badge">0 items</span>
+  </header>
+
+  <div class="container">
+    <!-- POS TAB -->
+    <div id="tab-pos">
+      <div class="card">
+        <div class="row">
+          <strong style="font-size:15px;">Search / ISBN / Barcode</strong>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm btn-accent" onclick="toggleScanner()" id="scan-btn">Live Scan</button>
+            <label class="btn btn-sm btn-outline" style="margin:0; cursor:pointer;">
+              Photo
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoCapture(event)" />
+            </label>
+          </div>
+        </div>
+        <div id="reader" class="hidden"></div>
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="search-input" placeholder="ISBN, Barcode හෝ පොතේ නම..." style="margin:0;" oninput="renderQuickItems()" />
+          <button class="btn btn-sm" onclick="addBySearchInput()">Add</button>
+        </div>
+        <div class="chips" id="cat-filter"></div>
+        <div class="grid-2" id="quick-items"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <strong>Current Bill (බිල්පත)</strong>
+          <button class="btn btn-sm btn-danger" onclick="clearCart()">Clear</button>
+        </div>
+        <div id="cart-list" style="margin-top:8px;"></div>
+        <div style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+          <div class="row">
+            <label style="margin:0;">වට්ටම (Discount Rs. හෝ %):</label>
+            <div style="display:flex; gap:4px; width:55%;">
+              <input type="number" id="discount-val" value="0" min="0" style="margin:0; padding:6px;" oninput="renderCart()" />
+              <select id="discount-type" style="margin:0; padding:6px; width:65px;" onchange="renderCart()">
+                <option value="rs">Rs</option>
+                <option value="pct">%</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px; font-size:13px; color:var(--muted);">
+            <span>Subtotal:</span><span id="cart-subtotal">Rs. 0.00</span>
+          </div>
+          <div class="row" style="margin-top:4px; font-size:19px; font-weight:800; color:var(--primary);">
+            <span>TOTAL:</span><span id="cart-total">Rs. 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Customer & Payment (ගෙවීම)</strong>
+        <label>Customer Name / Phone (Optional)</label>
+        <input type="text" id="cust-name" placeholder="නම හෝ දුරකථන අංකය..." />
+        <div class="row" style="margin-top:4px;">
+          <button class="btn" style="flex:1;" onclick="selectPayment('Cash')" id="pay-cash">Cash</button>
+          <button class="btn btn-outline" style="flex:1;" onclick="selectPayment('LankaQR')" id="pay-qr">LankaQR</button>
+          <button class="btn btn-outline" style="flex:1;" onclick="selectPayment('Card')" id="pay-card">Card</button>
+        </div>
+        <div id="cash-section" style="margin-top:10px;">
+          <label>ලැබුණු මුදල (Cash Tendered - Rs.)</label>
+          <input type="number" id="cash-received" placeholder="0.00" oninput="calcChange()" />
+          <div class="row" style="font-weight:700;">
+            <span>ඉතුරු මුදල (Change):</span>
+            <span id="change-amount">Rs. 0.00</span>
+          </div>
+        </div>
+        <button class="btn btn-accent" style="width:100%; margin-top:12px; padding:12px;" onclick="completeSale()">Complete Sale & Generate Bill</button>
+      </div>
+
+      <div id="receipt-wrapper" class="card hidden">
+        <div id="receipt-area" class="receipt"></div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" style="flex:1;" onclick="window.print()">Print 58mm</button>
+          <button class="btn btn-outline" style="flex:1;" onclick="shareReceipt()">Share Bill</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTORY TAB -->
+    <div id="tab-inventory" class="hidden">
+      <div class="card">
+        <strong id="inv-form-title">Add New Book / Item</strong>
+        <input type="hidden" id="inv-edit-id" value="" />
+        <div class="row">
+          <div style="flex:1;">
+            <label>ISBN / Barcode</label>
+            <input type="text" id="inv-isbn" placeholder="978955..." />
+          </div>
+          <div style="flex:1;">
+            <label>Category</label>
+            <select id="inv-cat">
+              <option value="Novels">Novels</option>
+              <option value="School Books">School Books</option>
+              <option value="Stationery">Stationery</option>
+              <option value="Past Papers">Past Papers</option>
+              <option value="Children">Children</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <label>Book / Item Name *</label>
+        <input type="text" id="inv-name" placeholder="Madol Doova" />
+        <label>Author / Brand</label>
+        <input type="text" id="inv-author" placeholder="Martin Wickramasinghe / Atlas" />
+        <div class="row">
+          <div style="flex:1;">
+            <label>Cost Price (ගැනුම් මිල)</label>
+            <input type="number" id="inv-cost" placeholder="400" />
+          </div>
+          <div style="flex:1;">
+            <label>Sell Price (විකුණුම් මිල) *</label>
+            <input type="number" id="inv-price" placeholder="550" />
+          </div>
+          <div style="flex:1;">
+            <label>Stock Qty</label>
+            <input type="number" id="inv-stock" placeholder="15" />
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" style="flex:1;" onclick="saveProduct()">Save Item</button>
+          <button class="btn btn-outline" onclick="resetInvForm()">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <strong>Stock List (<span id="inv-count">0</span>)</strong>
+          <input type="text" id="inv-search" placeholder="Search stock..." style="width:55%; margin:0; padding:6px;" oninput="renderInventory()" />
+        </div>
+        <div id="inventory-list" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- REPORTS TAB -->
+    <div id="tab-reports" class="hidden">
+      <div class="card">
+        <strong>Business Overview (සාරාංශය)</strong>
+        <div class="stat-grid">
+          <div class="stat-box"><small>Today's Sales</small><strong id="rep-today-rev">Rs. 0</strong></div>
+          <div class="stat-box"><small>Today's Profit</small><strong id="rep-today-profit" style="color:var(--accent);">Rs. 0</strong></div>
+          <div class="stat-box"><small>Total Orders</small><strong id="rep-orders">0</strong></div>
+          <div class="stat-box"><small>Low Stock Items (&lt;5)</small><strong id="rep-low-stock" style="color:var(--danger);">0</strong></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <strong>Recent Sales</strong>
+          <button class="btn btn-sm btn-outline" onclick="exportBackup()">Export Backup</button>
+        </div>
+        <div id="sales-list" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <strong>Bookshop Settings</strong>
+        <label>Shop Name</label>
+        <input type="text" id="set-name" />
+        <label>Address / City</label>
+        <input type="text" id="set-address" />
+        <label>Phone Number</label>
+        <input type="text" id="set-phone" />
+        <label>Receipt Footer Message</label>
+        <input type="text" id="set-footer" />
+        <button class="btn" style="width:100%;" onclick="saveSettings()">Save Settings</button>
+      </div>
+      <div class="card">
+        <strong>Data Backup & Restore</strong>
+        <p style="font-size:12px; color:var(--muted); margin:6px 0;">සියලුම පොත් හා විකුණුම් දත්ත JSON ෆයිල් එකක් ලෙස save කරගෙන නැවත restore කරගන්න පුළුවන්.</p>
+        <div class="row">
+          <button class="btn btn-outline" style="flex:1;" onclick="exportBackup()">Download Backup</button>
+          <label class="btn" style="flex:1; margin:0; text-align:center; cursor:pointer;">
+            Restore Backup
+            <input type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" onclick="switchTab('pos', this)">POS</button>
+    <button onclick="switchTab('inventory', this)">Stock</button>
+    <button onclick="switchTab('reports', this)">Reports</button>
+    <button onclick="switchTab('settings', this)">Settings</button>
+  </nav>
+
+  <script>
+    const defaultProducts = [
+      { id: 1, isbn: "9789555510011", name: "Madol Doova", author: "Martin Wickramasinghe", category: "Novels", cost: 380, price: 550, stock: 18 },
+      { id: 2, isbn: "9789555510028", name: "Gamperaliya", author: "Martin Wickramasinghe", category: "Novels", cost: 520, price: 750, stock: 12 },
+      { id: 3, isbn: "4791000000101", name: "Atlas CR Book 120p", author: "Atlas", category: "Stationery", cost: 165, price: 220, stock: 45 },
+      { id: 4, isbn: "4791000000102", name: "Atlas Chooty Blue Pen", author: "Atlas", category: "Stationery", cost: 28, price: 40, stock: 120 },
+      { id: 5, isbn: "9789555510099", name: "O/L Maths Past Papers", author: "Master Guide", category: "Past Papers", cost: 650, price: 900, stock: 4 }
+    ];
+
+    let products = JSON.parse(localStorage.getItem('bs_products')) || defaultProducts;
+    let sales = JSON.parse(localStorage.getItem('bs_sales')) || [];
+    let settings = JSON.parse(localStorage.getItem('bs_settings')) || {
+      name: "My Bookshop POS",
+      address: "Main Street, Kandy",
+      phone: "077 123 4567",
+      footer: "ස්තුතියි! නැවත එන්න."
+    };
+
+    let cart = [];
+    let activeCategory = "All";
+    let paymentMethod = "Cash";
+    let html5QrCode = null;
+    let scannerActive = false;
+
+    function saveAll() {
+      localStorage.setItem('bs_products', JSON.stringify(products));
+      localStorage.setItem('bs_sales', JSON.stringify(sales));
+      localStorage.setItem('bs_settings', JSON.stringify(settings));
+    }
+
+    function renderAll() {
+      document.getElementById('header-shop-name').textContent = settings.name;
+      document.getElementById('set-name').value = settings.name;
+      document.getElementById('set-address').value = settings.address;
+      document.getElementById('set-phone').value = settings.phone;
+      document.getElementById('set-footer').value = settings.footer;
+      renderCategoryFilter();
+      renderQuickItems();
+      renderCart();
+      renderInventory();
+      renderReports();
+    }
+
+    function renderCategoryFilter() {
+      const cats = ["All", "Novels", "School Books", "Stationery", "Past Papers", "Children", "Other"];
+      document.getElementById('cat-filter').innerHTML = cats.map(c =>
+        `<div class="chip ${activeCategory === c ? 'active' : ''}" onclick="setCategory('${c}')">${c}</div>`
+      ).join('');
+    }
+
+    function setCategory(c) {
+      activeCategory = c;
+      renderCategoryFilter();
+      renderQuickItems();
+    }
+
+    function renderQuickItems() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const filtered = products.filter(p => {
+        const matchCat = activeCategory === "All" || p.category === activeCategory;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.isbn || "").toLowerCase().includes(q) || (p.author || "").toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      document.getElementById('quick-items').innerHTML = filtered.slice(0, 12).map(p => `
+        <div class="chip-item" onclick="addToCart(${p.id})">
+          <strong>${p.name}</strong>
+          <small style="color:#64748b;">${p.author || p.category} | Stock: ${p.stock}</small><br>
+          <span>Rs. ${p.price.toFixed(2)}</span>
+        </div>
+      `).join('') || `<small style="color:#64748b; padding:6px;">භාණ්ඩ හමු නොවීය.</small>`;
+    }
+
+    function addToCart(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ id: p.id, name: p.name, cost: p.cost || 0, price: p.price, qty: 1 });
+      renderCart();
+    }
+
+    function addBySearchInput() {
+      const val = document.getElementById('search-input').value.trim().toLowerCase();
+      if (!val) return;
+      const p = products.find(x => (x.isbn || "").toLowerCase() === val || x.name.toLowerCase().includes(val));
+      if (p) {
+        addToCart(p.id);
+        document.getElementById('search-input').value = '';
+        renderQuickItems();
+      } else {
+        alert("ISBN / පොත හමු නොවීය!");
+      }
+    }
+
+    function updateQty(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      document.getElementById('discount-val').value = 0;
+      renderCart();
+    }
+
+    function getBillTotals() {
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const dVal = parseFloat(document.getElementById('discount-val').value) || 0;
+      const dType = document.getElementById('discount-type').value;
+      const discount = dType === 'pct' ? (subtotal * dVal / 100) : dVal;
+      const total = Math.max(0, subtotal - discount);
+      const costTotal = cart.reduce((s, i) => s + (i.cost || 0) * i.qty, 0);
+      const profit = total - costTotal;
+      return { subtotal, discount, total, profit };
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cart-list');
+      if (cart.length === 0) {
+        list.innerHTML = `<div style="color:#64748b; font-size:13px;">Bill එක හිස්ය. පොත් එකතු කරන්න.</div>`;
+      } else {
+        list.innerHTML = cart.map(i => `
+          <div class="item-row">
+            <div>
+              <strong>${i.name}</strong><br>
+              <small style="color:#64748b;">Rs. ${i.price} x ${i.qty} = Rs. ${(i.price * i.qty).toFixed(2)}</small>
+            </div>
+            <div class="qty-ctrl">
+              <button class="qty-btn" onclick="updateQty(${i.id}, -1)">-</button>
+              <span>${i.qty}</span>
+              <button class="qty-btn" onclick="updateQty(${i.id}, 1)">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      const { subtotal, total } = getBillTotals();
+      document.getElementById('cart-subtotal').textContent = `Rs. ${subtotal.toFixed(2)}`;
+      document.getElementById('cart-total').textContent = `Rs. ${total.toFixed(2)}`;
+      document.getElementById('cart-badge').textContent = `${cart.reduce((s, i) => s + i.qty, 0)} items`;
+      calcChange();
+    }
+
+    function selectPayment(method) {
+      paymentMethod = method;
+      ['Cash', 'LankaQR', 'Card'].forEach(m => {
+        const id = m === 'Cash' ? 'pay-cash' : m === 'LankaQR' ? 'pay-qr' : 'pay-card';
+        document.getElementById(id).className = method === m ? 'btn' : 'btn btn-outline';
+      });
+      document.getElementById('cash-section').style.display = method === 'Cash' ? 'block' : 'none';
+    }
+
+    function calcChange() {
+      const { total } = getBillTotals();
+      const received = parseFloat(document.getElementById('cash-received').value) || 0;
+      const change = Math.max(0, received - total);
+      document.getElementById('change-amount').textContent = `Rs. ${change.toFixed(2)}`;
+    }
+
+    function completeSale() {
+      if (cart.length === 0) return alert("කරුණාකර පොත් / භාණ්ඩ එකතු කරන්න!");
+      const { subtotal, discount, total, profit } = getBillTotals();
+      const received = paymentMethod === 'Cash' ? (parseFloat(document.getElementById('cash-received').value) || total) : total;
+      const change = Math.max(0, received - total);
+      const custName = document.getElementById('cust-name').value.trim();
+
+      const now = new Date();
+      const sale = {
+        id: "INV-" + String(Date.now()).slice(-6),
+        isoDate: now.toISOString().slice(0, 10),
+        date: now.toLocaleString(),
+        customer: custName,
+        items: [...cart],
+        subtotal,
+        discount,
+        total,
+        profit,
+        method: paymentMethod,
+        received,
+        change
+      };
+
+      sales.unshift(sale);
+      cart.forEach(c => {
+        const p = products.find(x => x.id === c.id);
+        if (p) p.stock = Math.max(0, p.stock - c.qty);
+      });
+
+      saveAll();
+      renderReceipt(sale);
+      cart = [];
+      document.getElementById('discount-val').value = 0;
+      document.getElementById('cash-received').value = '';
+      document.getElementById('cust-name').value = '';
+      renderAll();
+    }
+
+    function renderReceipt(sale) {
+      const lines = sale.items.map(i =>
+        `<div>${i.name}<br><small>${i.qty} x ${i.price.toFixed(2)}</small><span style="float:right;">${(i.price*i.qty).toFixed(2)}</span></div>`
+      ).join('');
+      document.getElementById('receipt-area').innerHTML = `
+        <div class="receipt-center">
+          <strong style="font-size:14px;">${settings.name}</strong><br>
+          ${settings.address}<br>
+          Tel: ${settings.phone}<br>
+          <small>${sale.id} | ${sale.date}</small>
+        </div>
+        ${sale.customer ? `<div>Customer: ${sale.customer}</div>` : ''}
+        <hr>
+        ${lines}
+        <hr>
+        <div>Subtotal <span style="float:right;">${sale.subtotal.toFixed(2)}</span></div>
+        ${sale.discount > 0 ? `<div>Discount <span style="float:right;">-${sale.discount.toFixed(2)}</span></div>` : ''}
+        <div><strong>TOTAL</strong> <strong style="float:right;">Rs. ${sale.total.toFixed(2)}</strong></div>
+        <div>Paid by: ${sale.method}</div>
+        ${sale.method === 'Cash' ? `<div>Cash: ${sale.received.toFixed(2)} | Change: ${sale.change.toFixed(2)}</div>` : ''}
+        <hr>
+        <div class="receipt-center">${settings.footer}</div>
+      `;
+      document.getElementById('receipt-wrapper').classList.remove('hidden');
+    }
+
+    function shareReceipt() {
+      const text = document.getElementById('receipt-area').innerText;
+      if (navigator.share) {
+        navigator.share({ title: settings.name + ' Receipt', text });
+      } else {
+        navigator.clipboard.writeText(text);
+        alert("Bill එක Copy විය!");
+      }
+    }
+
+    function saveProduct() {
+      const editId = document.getElementById('inv-edit-id').value;
+      const isbn = document.getElementById('inv-isbn').value.trim();
+      const category = document.getElementById('inv-cat').value;
+      const name = document.getElementById('inv-name').value.trim();
+      const author = document.getElementById('inv-author').value.trim();
+      const cost = parseFloat(document.getElementById('inv-cost').value) || 0;
+      const price = parseFloat(document.getElementById('inv-price').value);
+      const stock = parseInt(document.getElementById('inv-stock').value) || 0;
+
+      if (!name || isNaN(price)) return alert("පොතේ නම සහ විකුණුම් මිල ඇතුළත් කරන්න!");
+
+      if (editId) {
+        const idx = products.findIndex(p => p.id == editId);
+        if (idx > -1) products[idx] = { id: Number(editId), isbn, category, name, author, cost, price, stock };
+      } else {
+        products.unshift({ id: Date.now(), isbn, category, name, author, cost, price, stock });
+      }
+      saveAll();
+      resetInvForm();
+      renderAll();
+    }
+
+    function editProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('inv-form-title').textContent = "Edit Book / Item";
+      document.getElementById('inv-edit-id').value = p.id;
+      document.getElementById('inv-isbn').value = p.isbn || "";
+      document.getElementById('inv-cat').value = p.category || "Novels";
+      document.getElementById('inv-name').value = p.name;
+      document.getElementById('inv-author').value = p.author || "";
+      document.getElementById('inv-cost').value = p.cost || "";
+      document.getElementById('inv-price').value = p.price;
+      document.getElementById('inv-stock').value = p.stock;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetInvForm() {
+      document.getElementById('inv-form-title').textContent = "Add New Book / Item";
+      document.getElementById('inv-edit-id').value = "";
+      ['inv-isbn', 'inv-name', 'inv-author', 'inv-cost', 'inv-price', 'inv-stock'].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+    }
+
+    function deleteProduct(id) {
+      if (!confirm("මෙම භාණ්ඩය ඉවත් කරන්නද?")) return;
+      products = products.filter(p => p.id !== id);
+      saveAll();
+      renderAll();
+    }
+
+    function renderInventory() {
+      const q = document.getElementById('inv-search').value.trim().toLowerCase();
+      const filtered = products.filter(p =>
+        !q || p.name.toLowerCase().includes(q) || (p.isbn || "").toLowerCase().includes(q) || (p.author || "").toLowerCase().includes(q)
+      );
+      document.getElementById('inv-count').textContent = products.length;
+      document.getElementById('inventory-list').innerHTML = filtered.map(p => {
+        const badgeClass = p.stock <= 0 ? 'badge-danger' : p.stock < 5 ? 'badge-warn' : '';
+        return `
+          <div class="item-row">
+            <div>
+              <strong>${p.name}</strong> <span class="badge ${badgeClass}">Stock: ${p.stock}</span><br>
+              <small style="color:#64748b;">${p.category} • ${p.author || '-'} • Rs. ${p.price} (Cost: ${p.cost || 0})</small>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm btn-outline" onclick="editProduct(${p.id})">Edit</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">Del</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderReports() {
+      const today = new Date().toISOString().slice(0, 10);
+      const todaySales = sales.filter(s => s.isoDate === today);
+      const todayRev = todaySales.reduce((s, x) => s + x.total, 0);
+      const todayProfit = todaySales.reduce((s, x) => s + (x.profit || 0), 0);
+      const lowStock = products.filter(p => p.stock < 5).length;
+
+      document.getElementById('rep-today-rev').textContent = `Rs. ${todayRev.toFixed(0)}`;
+      document.getElementById('rep-today-profit').textContent = `Rs. ${todayProfit.toFixed(0)}`;
+      document.getElementById('rep-orders').textContent = sales.length;
+      document.getElementById('rep-low-stock').textContent = lowStock;
+
+      document.getElementById('sales-list').innerHTML = sales.slice(0, 20).map(s => `
+        <div class="item-row">
+          <div>
+            <strong>${s.id} — Rs. ${s.total.toFixed(2)}</strong> (${s.method})<br>
+            <small style="color:#64748b;">${s.date} • Profit: Rs. ${(s.profit || 0).toFixed(0)} ${s.customer ? '• ' + s.customer : ''}</small>
+          </div>
+        </div>
+      `).join('') || `<small style="color:#64748b;">තවම විකුණුම් නොමැත.</small>`;
+    }
+
+    function saveSettings() {
+      settings.name = document.getElementById('set-name').value.trim() || "My Bookshop POS";
+      settings.address = document.getElementById('set-address').value.trim();
+      settings.phone = document.getElementById('set-phone').value.trim();
+      settings.footer = document.getElementById('set-footer').value.trim();
+      saveAll();
+      renderAll();
+      alert("Settings සුරැකිණි!");
+    }
+
+    function exportBackup() {
+      const data = { products, sales, settings };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bookshop-pos-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.products) products = data.products;
+          if (data.sales) sales = data.sales;
+          if (data.settings) settings = data.settings;
+          saveAll();
+          renderAll();
+          alert("Backup සාර්ථකව restore විය!");
+        } catch {
+          alert("වැරදි backup ෆයිල් එකකි.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function switchTab(tab, btn) {
+      ['pos', 'inventory', 'reports', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function toggleScanner() {
+      const reader = document.getElementById('reader');
+      const btn = document.getElementById('scan-btn');
+      if (!scannerActive) {
+        reader.classList.remove('hidden');
+        btn.textContent = "Stop";
+        html5QrCode = new Html5Qrcode("reader");
+        html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 220 },
+          (decodedText) => {
+            const p = products.find(x => (x.isbn || "") === decodedText);
+            if (p) {
+              addToCart(p.id);
+              alert("Added: " + p.name);
+            } else {
+              document.getElementById('search-input').value = decodedText;
+              renderQuickItems();
+            }
+          }
+        ).catch(() => {
+          alert("Live camera open කිරීමට HTTPS link එකක් අවශ්‍යයි. 'Photo' බොත්තම හෝ Search පාවිච්චි කරන්න.");
+          reader.classList.add('hidden');
+          btn.textContent = "Live Scan";
+          scannerActive = false;
+        });
+        scannerActive = true;
+      } else {
+        if (html5QrCode) html5QrCode.stop().catch(() => {});
+        reader.classList.add('hidden');
+        btn.textContent = "Live Scan";
+        scannerActive = false;
+      }
+    }
+
+    async function handlePhotoCapture(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if ('BarcodeDetector' in window) {
+        try {
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'qr_code'] });
+          const bitmap = await createImageBitmap(file);
+          const codes = await detector.detect(bitmap);
+          if (codes.length > 0) {
+            const val = codes[0].rawValue;
+            const p = products.find(x => x.isbn === val);
+            if (p) {
+              addToCart(p.id);
+              alert("Added: " + p.name);
+            } else {
+              document.getElementById('search-input').value = val;
+              renderQuickItems();
+              alert("ISBN Scan විය: " + val);
+            }
+          } else {
+            alert("ඡායාරූපයේ barcode එකක් හඳුනාගත නොහැකි විය.");
+          }
+        } catch {
+          alert("මෙම browser එකේ photo barcode detection සහය නොදක්වයි.");
+        }
+      } else {
+        alert("BarcodeDetector මෙම device එකේ support නොකරයි. Search/ISBN type කරන්න.");
+      }
+      event.target.value = '';
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
